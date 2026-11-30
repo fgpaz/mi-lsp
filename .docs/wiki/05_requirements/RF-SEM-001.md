@@ -37,7 +37,7 @@ RF-SEM-001 - Configurar backend de embeddings pluggable OpenAI-compatible por wo
 3. Si `[embeddings]` no existe, falta `base_url`/`model`, o `enabled=false`, devuelve hint y no llama al backend.
 4. Si `base_url` + `model` existen y `enabled` esta omitido o `true`, carga cliente OpenAI-compatible y resuelve `api_key_env` según el contrato de autenticacion.
 5. Si `api_key_env` nombra una variable cuyo valor esta ausente, vacio o compuesto solo por whitespace, devuelve `SEM_API_KEY_MISSING` antes de construir o enviar una solicitud de red.
-6. Ejecuta embedding del query o de chunks de wiki con timeout `timeout_ms`, payload `encoding_format = "float"` cuando no haya override y headers `Accept: application/json` + `User-Agent`; solo agrega Bearer cuando el valor resuelto esta presente.
+6. Ejecuta embedding del query o de chunks de wiki con timeout `timeout_ms`, payload `encoding_format = "float"` cuando no haya override y headers `Accept: application/json` + `User-Agent`; solo agrega `Bearer` cuando el valor resuelto esta presente.
 7. Si la llamada falla, registra warning y orienta el fallback canónico a `mi-lsp nav wiki search`; no existe fallback local oculto.
 8. Config efectiva se resuelve desde `.mi-lsp/project.toml` por operacion.
 
@@ -127,9 +127,9 @@ user_agent = "mi-lsp-embeddings/1.0"
 1. Cargar config valida desde project.toml: Dado un workspace con [embeddings] section en project.toml valida Y la config incluye base_url y model Y enabled esta omitido Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces la config se carga exitosamente Y backend = "recall" Y el payload usa encoding_format = "float" Y la dimensión recibida coincide con dim
 2. Apagar embeddings con kill switch explícito: Dado un workspace con [embeddings] section en project.toml valida Y enabled = false Cuando ejecuto "mi-lsp index --workspace <alias> --docs-only" Entonces no se llama al provider de embeddings Y wiki_chunk_embeddings no recibe filas nuevas
 3. Caer a offline si backend no responde: Dado config que apunta a un backend no disponible Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces se registra warning de provider unreachable Y la guidance recomienda `mi-lsp nav wiki search` Y no se usa un fallback local oculto
-4. Usar endpoint compatible sin autenticacion explícita: Dado una config activa con `api_key_env` vacio o compuesto solo por whitespace Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces la solicitud puede dirigirse al endpoint OpenAI-compatible sin header Bearer Y no se exige una variable de entorno por default
+4. Usar endpoint compatible sin autenticacion explícita: Dado una config activa con `api_key_env` vacio o compuesto solo por whitespace Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces la solicitud puede dirigirse al endpoint OpenAI-compatible sin header `Bearer` Y no se exige una variable de entorno por default
 5. Rechazar key ausente antes de I/O de red: Dado una config activa cuyo `api_key_env` nombra una variable ausente, vacia o whitespace Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces devuelve `SEM_API_KEY_MISSING` antes de cualquier I/O de red Y el mensaje no incluye nombre ni valor sensible Y el caller degrada con warning a `mi-lsp nav wiki search`
-6. Usar Bearer con key presente: Dado una config activa cuyo `api_key_env` resuelve a un valor no vacio Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces la solicitud usa `Authorization: Bearer <valor>`
+6. Usar `Bearer` con key presente: Dado una config activa cuyo `api_key_env` resuelve a un valor no vacio Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces la solicitud usa `Authorization: Bearer <valor>`
 7. Usar default offline si no hay config: Dado un workspace sin seccion [embeddings] Cuando ejecuto "mi-lsp nav recall 'query' --workspace <alias>" Entonces no hay error, backend = "recall" Y items = [] Y hint menciona embeddings Y no se intenta remote
 
 ### 9. Escenarios de aceptación (Gherkin)
@@ -161,7 +161,7 @@ Scenario: Caer a offline si backend no responde
 Scenario: Usar endpoint compatible sin autenticacion explicita
   Given una config activa con `api_key_env` vacio o compuesto solo por whitespace
   When ejecuto "mi-lsp nav recall 'query' --workspace <alias>"
-  Then la solicitud puede dirigirse al endpoint OpenAI-compatible sin header Bearer
+  Then la solicitud puede dirigirse al endpoint OpenAI-compatible sin header (Bearer)
   And no se exige una variable de entorno por default
 
 Scenario: Rechazar key ausente antes de I/O de red
@@ -171,7 +171,7 @@ Scenario: Rechazar key ausente antes de I/O de red
   And el mensaje no incluye nombre ni valor sensible
   And el caller degrada con warning a `mi-lsp nav wiki search`
 
-Scenario: Usar Bearer con key presente
+Scenario: Usar (Bearer) con key presente
   Given una config activa cuyo `api_key_env` resuelve a un valor no vacio
   When ejecuto "mi-lsp nav recall 'query' --workspace <alias>"
   Then la solicitud usa `Authorization: Bearer <valor>`
