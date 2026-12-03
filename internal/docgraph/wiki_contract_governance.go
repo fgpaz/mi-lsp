@@ -30,6 +30,18 @@ var wikiContractTraitNames = map[string]struct{}{
 	"sold_product": {},
 }
 
+// wikiContractLegacyProfileIssuePrefix marks fail-closed findings of an explicit
+// legacy projector selection; the prefix is part of the reported contract.
+const wikiContractLegacyProfileIssuePrefix = "wiki_contract_legacy_profile: "
+
+// wikiContractLegacyProfileKeys are the legacy projector inputs. Declaring any of
+// them makes the document an explicit legacy selection; `projection` and `ae_canon`
+// are shared with native v1 and never select the legacy projector on their own.
+var wikiContractLegacyProfileKeys = []string{
+	"profile", "extends", "overlays", "numbering_recommended", "owner_hints",
+	"hierarchy", "context_chain", "closure_chain", "audit_chain", "blocking_rules",
+}
+
 // WikiContractGovernance holds parsed WIKI-CONTRACT-v1 machine YAML from governance.
 type WikiContractGovernance struct {
 	WikiContract    string
@@ -39,6 +51,22 @@ type WikiContractGovernance struct {
 	AECanonPresent  bool
 	Traits          map[string]model.WikiContractTraitView
 	LayerExceptions []model.WikiLayerExceptionView
+	// LegacyProfile carries the legacy projector selection declared by the same
+	// authentic document. It stays empty for native v1, which keeps the trait
+	// projector; when selected, the legacy ordered_wiki projection is the only
+	// projector and an incomplete or unsafe selection fails closed.
+	LegacyProfile         model.GovernanceSource
+	LegacyProfileSelected bool
+	LegacyProfileError    string
+}
+
+// SelectsLegacyProfile reports whether the document explicitly selected the legacy
+// profile projector, including a selection that failed to parse.
+func (g *WikiContractGovernance) SelectsLegacyProfile() bool {
+	if g == nil {
+		return false
+	}
+	return g.LegacyProfileSelected || strings.TrimSpace(g.LegacyProfileError) != ""
 }
 
 func (g *WikiContractGovernance) TraitEnabled(name string) bool {
@@ -130,6 +158,36 @@ func LoadWikiContractGovernance(root string) (*WikiContractGovernance, []string)
 	return parsed, warnings
 }
 
+// InspectWikiContractLegacyProfile validates the legacy projector selection declared
+// by the parsed workspace governance. It returns the fail-closed issues of that
+// selection (or none). An incomplete, contradictory or unsafe selection never falls
+// back to the trait projector, so callers surface these issues instead of trusting the
+// read-model.
+func InspectWikiContractLegacyProfile(root string, g *WikiContractGovernance) []string {
+	if !g.SelectsLegacyProfile() {
+		return nil
+	}
+	if reason := strings.TrimSpace(g.LegacyProfileError); reason != "" {
+		return []string{reason}
+	}
+	_, _, issues, conflict := prepareLegacyGovernanceSource(root, g.LegacyProfile, ResolveSetupWikiSource(root), tryResolvedCanons(root))
+	if conflict {
+		return []string{wikiContractLegacyProfileIssuePrefix + "project_source_projection_conflict"}
+	}
+	return prefixLegacyProfileIssues(issues)
+}
+
+func prefixLegacyProfileIssues(issues []string) []string {
+	out := make([]string, 0, len(issues))
+	for _, issue := range issues {
+		if strings.TrimSpace(issue) == "" {
+			continue
+		}
+		out = append(out, wikiContractLegacyProfileIssuePrefix+issue)
+	}
+	return out
+}
+
 func ParseWikiContractGovernanceYAML(block string) (*WikiContractGovernance, []string) {
 	var raw map[string]any
 	if err := yaml.Unmarshal([]byte(block), &raw); err != nil {
@@ -161,17 +219,49 @@ func ParseWikiContractGovernanceYAML(block string) (*WikiContractGovernance, []s
 	aeCanon, aeCanonPresent, aeCanonWarnings := parseWikiContractAECanon(raw)
 	traits, traitWarnings := parseWikiContractTraits(raw["traits"])
 	exceptions, exceptionWarnings := parseWikiContractLayerExceptions(raw["layer_exceptions"])
+	legacyProfile, legacySelected, legacyErr := parseWikiContractLegacyProfile(raw)
 	warnings := append(traitWarnings, exceptionWarnings...)
 	warnings = append(warnings, aeCanonWarnings...)
+	if legacyErr != "" {
+		warnings = append(warnings, legacyErr)
+	}
 	return &WikiContractGovernance{
-		WikiContract:    wikiContractProtocolV1,
-		ModelRevision:   modelRevision,
-		Version:         version,
-		AECanon:         aeCanon,
-		AECanonPresent:  aeCanonPresent,
-		Traits:          traits,
-		LayerExceptions: exceptions,
+		WikiContract:          wikiContractProtocolV1,
+		ModelRevision:         modelRevision,
+		Version:               version,
+		AECanon:               aeCanon,
+		AECanonPresent:        aeCanonPresent,
+		Traits:                traits,
+		LayerExceptions:       exceptions,
+		LegacyProfile:         legacyProfile,
+		LegacyProfileSelected: legacySelected,
+		LegacyProfileError:    legacyErr,
 	}, warnings
+}
+
+// parseWikiContractLegacyProfile decodes the legacy projector inputs of an authentic
+// v1 document. Presence of any legacy input selects that projector so a partial
+// declaration is validated and fails closed instead of being silently ignored.
+func parseWikiContractLegacyProfile(raw map[string]any) (model.GovernanceSource, bool, string) {
+	selected := false
+	for _, key := range wikiContractLegacyProfileKeys {
+		if _, ok := raw[key]; ok {
+			selected = true
+			break
+		}
+	}
+	if !selected {
+		return model.GovernanceSource{}, false, ""
+	}
+	encoded, err := yaml.Marshal(raw)
+	if err != nil {
+		return model.GovernanceSource{}, true, wikiContractLegacyProfileIssuePrefix + "the declared legacy profile selection could not be parsed"
+	}
+	var source model.GovernanceSource
+	if err := yaml.Unmarshal(encoded, &source); err != nil {
+		return model.GovernanceSource{}, true, wikiContractLegacyProfileIssuePrefix + "invalid legacy profile fields: " + err.Error()
+	}
+	return source, true, ""
 }
 
 func parseWikiContractAECanon(raw map[string]any) (model.GovernanceAECanon, bool, []string) {

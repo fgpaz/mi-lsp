@@ -83,6 +83,11 @@ func (a *App) validateWikiContract(ctx context.Context, request model.CommandReq
 
 	gov, govWarnings := docgraph.LoadWikiContractGovernance(registration.Root)
 	warnings = append(warnings, govWarnings...)
+	// An explicit legacy projector selection that is incomplete, contradictory or
+	// unsafe must fail closed here too: it never degrades into the trait projection
+	// or into a stale read-model, so the contract cannot report PASS.
+	legacyProfileIssues := docgraph.InspectWikiContractLegacyProfile(registration.Root, gov)
+	warnings = append(warnings, legacyProfileIssues...)
 
 	corpusRecords := filterGovernedWikiRecordsInRoots(registration.Root, query.docs, wikiRoots)
 	records := filterGovernedWikiDocRecordsInRoots(registration.Root, query.docs, request.Payload, wikiRoots)
@@ -95,7 +100,7 @@ func (a *App) validateWikiContract(ctx context.Context, request model.CommandReq
 			WikiContract:      wikiContractProtocol,
 			ContractReadiness: "advisory",
 			ContractVerdict:   "ADVISORY",
-			ContractWarnings:  []string{hint},
+			ContractWarnings:  append([]string{hint}, legacyProfileIssues...),
 		}
 		env := model.Envelope{Ok: true, Workspace: registration.Name, Backend: "wiki.contract", Items: []model.WikiContractValidationResult{result}, Warnings: warnings, Hint: hint}
 		attachWikiContractV11Details(registration.Root, records, &env)
@@ -103,6 +108,11 @@ func (a *App) validateWikiContract(ctx context.Context, request model.CommandReq
 	}
 
 	result := compileWikiContractValidationInRoots(registration.Root, records, corpusRecords, gov, wikiRoots)
+	if len(legacyProfileIssues) > 0 {
+		result.ContractWarnings = append(result.ContractWarnings, legacyProfileIssues...)
+		result.ContractReadiness, result.ContractVerdict = "advisory", "ADVISORY"
+		sort.Strings(result.ContractWarnings)
+	}
 	env := model.Envelope{
 		Ok:        true,
 		Workspace: registration.Name,
