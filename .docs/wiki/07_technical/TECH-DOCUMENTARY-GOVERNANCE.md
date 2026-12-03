@@ -14,6 +14,8 @@ links:
     role: implementation
   - path: internal/docgraph/wiki_contract_governance.go
     role: implementation
+  - path: internal/docgraph/governance.go
+    role: implementation
 ---
 
 ```yaml
@@ -54,6 +56,14 @@ El kernel v2 no se copia ni redefine. Su anclaje repo-local es CT-GOVERNANCE-AE-
 El orden de lectura es gobierno, alcance, resultado, arquitectura/ADR, flujo, requisito y detalle técnico aplicable. Cierre incorpora TP; auditoría agrega modelo semántico y DB cuando stores_data aplica. Las relaciones inversas se derivan: FL fulfills RS, RF implements FL, TP verifies RF, TECH/CT supports RF y DB materializes data-model. No se copian enlaces inversos.
 
 Cambios de governance se proyectan al TOML y ambos se versionan juntos. El índice queda stale al cambiar fuentes y se refresca en la fase autorizada posterior; nunca se indexa ni valida durante BUILD. En v1 el drift o output no escribible de la proyección es advisory, no un gate legacy inventado. `workspace status` publica estado y `nav governance` diagnostica. Se conserva por separado la seguridad del canon externo y los rechazos reales de navegación.
+
+### Selección explícita del proyector legacy
+
+Un documento `WIKI-CONTRACT-v1` auténtico puede seleccionar el proyector de perfiles legacy con sus campos explícitos existentes: `profile` (obligatorio), `extends`, `overlays`, `hierarchy`, `context_chain`, `closure_chain`, `audit_chain`, `blocking_rules`, `numbering_recommended` y `owner_hints`. Es un solo YAML y un solo proyector activo: con selección, la proyección del read-model sale del `hierarchy`, las cadenas y las reglas declaradas, y el marcador `wiki-contract-v1/traits` no se escribe. Los traits y `layer_exceptions` conservan su autoridad de checks de metadata y links, no la proyección; esa convivencia se reporta como aviso, no como bloqueo. `projection` y `ae_canon` son compartidos con v1 nativo y por sí solos no seleccionan el proyector legacy.
+
+La selección se valida con el compilador legacy vigente y falla cerrada: si falta `profile`, el `hierarchy` está vacío, una cadena referencia un id inexistente, `projection.output` es absoluto o escapa del workspace, el destino cae en un canon de solo lectura o `ae_canon` es incompleto o contradictorio, la gobernanza queda bloqueada con `reason_code: wiki_contract_legacy_profile_invalid` y los hallazgos llevan el prefijo `wiki_contract_legacy_profile:`. Nunca se recurre a la proyección por traits como camino más laxo ni al read-model previo, y `validate-contract` no puede reportar PASS; sigue siendo advisory y no bloqueante por código de salida.
+
+Sin ninguno de esos campos el documento permanece en el camino nativo v1 y su proyección no cambia. `ae_canon` se resuelve externo desde `<kernel_home>/canon` con el `hierarchy` declarado.
 
 Un lanzador de confianza puede entregar una vista resuelta en un archivo privado por invocación (`MI_LSP_SETUP_VIEW_FILE`). El JSON lleva `schema: "mi-lsp-project-source/v1"`, `status: "resolved"` y `view` con `repo_root`, `workspace_root`, `workspace_alias`, `wiki_root`, `governance_file`, `projection_output` y `repo_policy` efectivo. Las raíces son físicas y absolutas: el workspace activo debe coincidir y estar en el checkout; el documento debe estar dentro del canon de wiki. `projection_output` es una ruta relativa al workspace, fuera de canons de solo lectura. El índice explícito puede crear la proyección si falta y no es un worktree enlazado. Una proyección desfasada se diagnostica sin reescribirla; si solo el índice quedó desfasado, se permite regenerarlo. Una vista inválida no recurre al canon anterior. La vista no otorga permisos ni se envía al daemon; sin la variable se conserva la resolución anterior.
 

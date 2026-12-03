@@ -464,72 +464,70 @@ func inspectGovernanceCore(root string, autoSync bool) model.GovernanceStatus {
 		return status
 	}
 
+	var source model.GovernanceSource
+	legacySelection, legacySelectionError := false, ""
 	if parsed, warnings := parseWikiContractGovernanceDocument(content); parsed != nil {
 		status.Warnings = append(status.Warnings, warnings...)
 		if projectionSource == "setup_legacy" {
 			status.Warnings = append(status.Warnings, legacyGovernanceFilenameWarning)
 		}
-		return inspectWikiContractProjection(root, status, parsed, autoSync)
-	}
-
-	if isKnowledgeWikiProjection(projectionProfile, projectionSource) {
+		if !parsed.SelectsLegacyProfile() {
+			return inspectWikiContractProjection(root, status, parsed, autoSync)
+		}
+		// One authentic document, one projector: the explicit legacy selection keeps the
+		// legacy ordered_wiki projection instead of the fixed trait projection.
+		legacySelection, legacySelectionError = true, parsed.LegacyProfileError
+		source = parsed.LegacyProfile
+		if len(parsed.Traits) > 0 || len(parsed.LayerExceptions) > 0 {
+			// Single projection source: traits and exceptions keep their v1 metadata and
+			// link authority, but the read-model comes from the declared hierarchy.
+			status.Warnings = append(status.Warnings, "wiki_contract_legacy_profile: traits and layer_exceptions keep their contract checks; the read-model projection comes from the declared hierarchy")
+		}
+	} else if isKnowledgeWikiProjection(projectionProfile, projectionSource) {
 		if safe, ok := safeProjectionOutput(root, projectionProfile.Governance.Projection.Output, canons); ok {
 			status.ProjectionDoc = safe
 		}
 		return inspectKnowledgeWikiGovernance(root, status, projectionProfile)
-	}
-
-	block, err := extractGovernanceYAMLBlock(content)
-	if err != nil {
-		status.Sync = "invalid"
-		status.IndexSync, status.IndexSyncDetails = inspectIndexSync(root)
-		status.AECanon = inspectAECanonFromProjection(root, "governance_invalid")
-		status.Issues = []string{"missing fenced YAML governance block in " + status.HumanDoc}
-		status.Blocked = true
-		status.NextSteps = governanceRepairStepsFor(status.HumanDoc, status.ProjectionDoc)
-		status.Summary = "Governance is blocked because the human governance document has no machine-readable YAML source."
-		return status
-	}
-
-	var source model.GovernanceSource
-	if err := yaml.Unmarshal([]byte(block), &source); err != nil {
-		status.Sync = "invalid"
-		status.IndexSync, status.IndexSyncDetails = inspectIndexSync(root)
-		status.AECanon = inspectAECanonFromProjection(root, "governance_invalid")
-		status.Issues = []string{fmt.Sprintf("invalid governance YAML: %v", err)}
-		status.Blocked = true
-		status.NextSteps = governanceRepairStepsFor(status.HumanDoc, status.ProjectionDoc)
-		status.Summary = fmt.Sprintf("Governance is blocked because the YAML source inside %s is invalid.", status.HumanDoc)
-		return status
-	}
-	if source.Version == 0 {
-		source.Version = 1
-	}
-	setupSource := ResolveSetupWikiSource(root)
-	if setupSource.External {
-		expectedOutput := WorkspacePathForSource(root, setupSource.ProjectionFile)
-		if declared := strings.TrimSpace(source.Projection.Output); declared != "" &&
-			(!safeSetupRelativePath(declared) || filepath.Clean(filepath.FromSlash(declared)) != filepath.Clean(filepath.FromSlash(expectedOutput))) {
+	} else {
+		block, err := extractGovernanceYAMLBlock(content)
+		if err != nil {
 			status.Sync = "invalid"
+			status.IndexSync, status.IndexSyncDetails = inspectIndexSync(root)
+			status.AECanon = inspectAECanonFromProjection(root, "governance_invalid")
+			status.Issues = []string{"missing fenced YAML governance block in " + status.HumanDoc}
 			status.Blocked = true
-			status.ReasonCode = "project_source_projection_conflict"
-			status.Issues = []string{status.ReasonCode}
-			status.Summary = "The project and governance declare different projection outputs."
+			status.NextSteps = governanceRepairStepsFor(status.HumanDoc, status.ProjectionDoc)
+			status.Summary = "Governance is blocked because the human governance document has no machine-readable YAML source."
 			return status
 		}
-		source.Projection.Output = expectedOutput
-	} else if strings.TrimSpace(source.Projection.Output) == "" {
-		source.Projection.Output = defaultProjectionRelPath
+
+		if err := yaml.Unmarshal([]byte(block), &source); err != nil {
+			status.Sync = "invalid"
+			status.IndexSync, status.IndexSyncDetails = inspectIndexSync(root)
+			status.AECanon = inspectAECanonFromProjection(root, "governance_invalid")
+			status.Issues = []string{fmt.Sprintf("invalid governance YAML: %v", err)}
+			status.Blocked = true
+			status.NextSteps = governanceRepairStepsFor(status.HumanDoc, status.ProjectionDoc)
+			status.Summary = fmt.Sprintf("Governance is blocked because the YAML source inside %s is invalid.", status.HumanDoc)
+			return status
+		}
+	}
+
+	setupSource := ResolveSetupWikiSource(root)
+	source, resolved, issues, projectionConflict := prepareLegacyGovernanceSource(root, source, setupSource, canons)
+	if projectionConflict {
+		status.Sync = "invalid"
+		status.Blocked = true
+		status.ReasonCode = "project_source_projection_conflict"
+		status.Issues = []string{status.ReasonCode}
+		status.Summary = "The project and governance declare different projection outputs."
+		return status
 	}
 	if safeOutput, ok := safeProjectionOutput(root, source.Projection.Output, canons); ok {
 		status.ProjectionDoc = safeOutput
 		source.Projection.Output = safeOutput
 	}
-	if strings.TrimSpace(source.Projection.Format) == "" {
-		source.Projection.Format = "toml"
-	}
 
-	resolved, issues := validateAndResolveGovernance(source, root, canons)
 	status.Profile = source.Profile
 	status.Extends = source.Extends
 	status.EffectiveBase = resolved.Base
@@ -545,9 +543,21 @@ func inspectGovernanceCore(root string, autoSync bool) model.GovernanceStatus {
 		status.Sync = "invalid"
 		status.IndexSync, status.IndexSyncDetails = inspectIndexSync(root)
 		status.Issues = issues
+		status.Summary = "Governance is blocked because the YAML source is incomplete or contradictory."
+		if legacySelection {
+			// Fail closed: never fall back to the trait projection of an incomplete
+			// or unsafe explicit legacy selection.
+			status.ReasonCode = "wiki_contract_legacy_profile_invalid"
+			status.Issues = prefixLegacyProfileIssues(issues)
+			status.Summary = "Governance is blocked because the explicit legacy profile selection is incomplete, contradictory or unsafe."
+		}
+		if reason := strings.TrimSpace(legacySelectionError); reason != "" {
+			status.ReasonCode = "wiki_contract_legacy_profile_invalid"
+			status.Issues = append([]string{reason}, status.Issues...)
+			status.Summary = "Governance is blocked because the explicit legacy profile selection is incomplete, contradictory or unsafe."
+		}
 		status.Blocked = true
 		status.NextSteps = governanceRepairStepsFor(status.HumanDoc, status.ProjectionDoc)
-		status.Summary = "Governance is blocked because the YAML source is incomplete or contradictory."
 		return status
 	}
 
@@ -1497,6 +1507,34 @@ func validateAndResolveGovernance(source model.GovernanceSource, root string, ca
 	resolved, resolveIssues := resolveGovernanceProfile(profile, strings.TrimSpace(source.Extends), source.Overlays)
 	issues = append(issues, resolveIssues...)
 	return resolved, dedupeStrings(issues)
+}
+
+// prepareLegacyGovernanceSource applies the projection defaults every governance
+// path already uses and validates the declared profile. It is shared by the human
+// YAML path and by an explicit legacy selection inside a v1 document so both
+// project identically and neither can fall back to another projector.
+func prepareLegacyGovernanceSource(root string, source model.GovernanceSource, setupSource SetupWikiSource, canons []workspace.ResolvedCanon) (model.GovernanceSource, resolvedGovernanceProfile, []string, bool) {
+	if source.Version == 0 {
+		source.Version = 1
+	}
+	if setupSource.External {
+		expectedOutput := WorkspacePathForSource(root, setupSource.ProjectionFile)
+		if declared := strings.TrimSpace(source.Projection.Output); declared != "" &&
+			(!safeSetupRelativePath(declared) || filepath.Clean(filepath.FromSlash(declared)) != filepath.Clean(filepath.FromSlash(expectedOutput))) {
+			return source, resolvedGovernanceProfile{}, nil, true
+		}
+		source.Projection.Output = expectedOutput
+	} else if strings.TrimSpace(source.Projection.Output) == "" {
+		source.Projection.Output = defaultProjectionRelPath
+	}
+	if safeOutput, ok := safeProjectionOutput(root, source.Projection.Output, canons); ok {
+		source.Projection.Output = safeOutput
+	}
+	if strings.TrimSpace(source.Projection.Format) == "" {
+		source.Projection.Format = "toml"
+	}
+	resolved, issues := validateAndResolveGovernance(source, root, canons)
+	return source, resolved, issues, false
 }
 
 func resolveGovernanceProfile(profile string, extends string, overlays []string) (resolvedGovernanceProfile, []string) {

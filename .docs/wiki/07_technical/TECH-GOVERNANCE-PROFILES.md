@@ -63,6 +63,11 @@ La proyección deriva del modelo inmutable; no exige perfiles, overlays, hierarc
 - `spec_full`
 - `custom`
 
+### Compatibilidad de entrada legacy: selección explícita en un documento v1
+
+Un `00_governance.md` con `wiki_contract: WIKI-CONTRACT-v1` puede declarar estos mismos perfiles con los campos de perfil existentes (`profile`, `extends`, `overlays`, `hierarchy`, `context_chain`, `closure_chain`, `audit_chain`, `blocking_rules`, `numbering_recommended`, `owner_hints`). Declarar cualquiera de esos campos selecciona el proyector legacy de este apartado; `projection` y `ae_canon` no seleccionan por sí solos. Hay un solo YAML y un solo proyector: rutas, ids, orden, cadenas y reglas proyectadas son las declaradas, y la proyección se genera con el mismo compilador y validador que un documento legacy todavía no migrado.
+
+La selección incompleta, inválida, contradictoria o insegura bloquea la gobernanza (`reason_code: wiki_contract_legacy_profile_invalid`, hallazgos con prefijo `wiki_contract_legacy_profile:`) y no cae a la proyección por traits ni al read-model anterior. Los traits y `layer_exceptions` mantienen los checks de metadata y links del contrato. Sin esos campos, el documento queda en el camino nativo v1 sin cambios.
 ### Compatibilidad de entrada legacy: compilación interna
 
 - `ordered_wiki` -> base `ordered_wiki`
