@@ -13,7 +13,7 @@ import (
 // It is stamped only by extractor-backed document publication.
 const ExtractionVersion = "doc-identity-v1"
 
-var candidatePattern = regexp.MustCompile(`(?:FL|RS|RF|TP|TECH|CT|DB|AE)-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:\.md)?`)
+var candidatePattern = regexp.MustCompile(`(?:FL|RS|RF|TP|TECH|CT|DB|AE|CMP)-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:\.md)?`)
 
 // Match reports whether identifier occurs as a complete documentation ID
 // literal. An optional .md suffix is accepted as part of a Markdown link; a

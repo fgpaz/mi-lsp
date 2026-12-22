@@ -841,7 +841,7 @@ func assembleGraphBundle(input graphAssemblyInput) (model.GraphBundle, error) {
 		}
 		to := docKeys[targetPath]
 		relation := edge.Kind
-		if relation != "doc_wikilink" && relation != "doc_embed" && relation != "doc_markdown_link" && relation != "doc_id" && relation != "doc_hierarchy" && relation != "doc_related" && relation != "doc_depends" && relation != "doc_supports" && relation != "doc_contradicts" && relation != "doc_supersedes" && relation != "fulfills" && relation != "implements" && relation != "verifies" && relation != "affects" && relation != "supports" && relation != "materializes" && relation != "supersedes" && relation != "experiences" && relation != "stages" && relation != "maps" && relation != "grounds_in" {
+		if relation != "doc_wikilink" && relation != "doc_embed" && relation != "doc_markdown_link" && relation != "doc_id" && relation != "doc_hierarchy" && relation != "doc_related" && relation != "doc_depends" && relation != "doc_supports" && relation != "doc_contradicts" && relation != "doc_supersedes" && relation != "fulfills" && relation != "implements" && relation != "verifies" && relation != "affects" && relation != "supports" && relation != "materializes" && relation != "supersedes" && relation != "experiences" && relation != "stages" && relation != "maps" && relation != "grounds_in" && relation != "depends_on" && relation != "decided_by" && relation != "altered_by" {
 			relation = "doc_mentions"
 		}
 		addDocEdge(fmt.Sprintf("doc-edge:%d", index), from, to, edge.FromPath, relation, model.GraphRecordExact, docSources[edge.FromPath], graphDocClaimDigest(edge.Kind, edge.FromPath, targetPath, edge.Label, docSources[edge.FromPath]))

@@ -36,6 +36,9 @@ var graphImpactRelations = map[string]GraphImpactRelation{
 	"stages":            {Relation: "stages", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
 	"maps":              {Relation: "maps", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
 	"grounds_in":        {Relation: "grounds_in", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
+	"depends_on":        {Relation: "depends_on", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
+	"decided_by":        {Relation: "decided_by", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
+	"altered_by":        {Relation: "altered_by", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
 	"code":              {Relation: "code", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: true},
 	"doc_mentions":      {Relation: "doc_mentions", Direction: "in", ClaimStatuses: []string{GraphRecordExact, GraphRecordExtracted, GraphRecordInferred}, Cost: 1, Transitive: false},
 	"doc_wikilink":      {Relation: "doc_wikilink", Direction: "in", ClaimStatuses: []string{GraphRecordExact}, Cost: 1, Transitive: false},
@@ -64,7 +67,7 @@ func GraphImpactRelationSemantics(relation string) (GraphImpactRelation, bool) {
 }
 
 func graphDocumentRelation(relation string) bool {
-	return relation == "fulfills" || relation == "verifies" || relation == "affects" || relation == "supports" || relation == "materializes" || relation == "supersedes" || relation == "experiences" || relation == "stages" || relation == "maps" || relation == "grounds_in" || relation == "code" || relation == "doc_mentions" || relation == "doc_wikilink" || relation == "doc_embed" || relation == "doc_markdown_link" || relation == "doc_id" || relation == "doc_hierarchy" || relation == "doc_related" || relation == "doc_depends" || relation == "doc_supports" || relation == "doc_contradicts" || relation == "doc_supersedes"
+	return relation == "fulfills" || relation == "verifies" || relation == "affects" || relation == "supports" || relation == "materializes" || relation == "supersedes" || relation == "experiences" || relation == "stages" || relation == "maps" || relation == "grounds_in" || relation == "depends_on" || relation == "decided_by" || relation == "altered_by" || relation == "code" || relation == "doc_mentions" || relation == "doc_wikilink" || relation == "doc_embed" || relation == "doc_markdown_link" || relation == "doc_id" || relation == "doc_hierarchy" || relation == "doc_related" || relation == "doc_depends" || relation == "doc_supports" || relation == "doc_contradicts" || relation == "doc_supersedes"
 }
 
 func GraphImpactRelations() []GraphImpactRelation {

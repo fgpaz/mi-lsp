@@ -12,6 +12,7 @@ const (
 	WikiKindOutcome     = "outcome"
 	WikiKindArchitecture = "architecture"
 	WikiKindDecision    = "decision"
+	WikiKindComponent   = "component"
 	WikiKindFlow        = "flow"
 	WikiKindRequirement = "requirement"
 	WikiKindDataModel   = "data_model"
@@ -45,6 +46,9 @@ var legacyPathRules = []legacyPathRule{
 	}},
 	{WikiKindDecision, "03_architecture/ADR-", func(n, b string) bool {
 		return strings.HasPrefix(strings.ToUpper(b), "ADR-")
+	}},
+	{WikiKindComponent, "03_architecture/CMP-", func(n, b string) bool {
+		return strings.HasPrefix(strings.ToUpper(b), "CMP-")
 	}},
 	{WikiKindFlow, "04_flows/", func(n, b string) bool {
 		return strings.HasPrefix(strings.ToUpper(b), "FL-") ||
@@ -86,6 +90,7 @@ var wikiKindAliases = map[string]string{
 	"outcome": WikiKindOutcome, "rs": WikiKindOutcome, "resultado": WikiKindOutcome, "resultados": WikiKindOutcome,
 	"architecture": WikiKindArchitecture, "arch": WikiKindArchitecture, "arquitectura": WikiKindArchitecture,
 	"decision": WikiKindDecision, "adr": WikiKindDecision,
+	"component": WikiKindComponent, "cmp": WikiKindComponent, "componente": WikiKindComponent, "componentes": WikiKindComponent,
 	"flow": WikiKindFlow, "fl": WikiKindFlow, "flujo": WikiKindFlow, "flujos": WikiKindFlow,
 	"requirement": WikiKindRequirement, "rf": WikiKindRequirement, "requisito": WikiKindRequirement, "requisitos": WikiKindRequirement,
 	"data_model": WikiKindDataModel, "dm": WikiKindDataModel, "datamodel": WikiKindDataModel,
@@ -135,6 +140,8 @@ func WikiContractKindForPath(relPath string, declaredKind string) string {
 		return WikiKindOutcome
 	case strings.HasPrefix(upper, "ADR-"):
 		return WikiKindDecision
+	case strings.HasPrefix(upper, "CMP-"):
+		return WikiKindComponent
 	case strings.HasPrefix(upper, "TECH-"):
 		return WikiKindTechnical
 	case strings.HasPrefix(upper, "DB-"):
@@ -196,7 +203,7 @@ func LegacyPathRenameWarning(relPath string) string {
 				return "legacy_path: move " + filepath.ToSlash(strings.TrimPrefix(strings.TrimSpace(relPath), "./")) + " -> 05_requirements/ (WIKI-CONTRACT-v1)"
 			}
 		default:
-			if hint != "" && !strings.Contains(norm, strings.TrimSuffix(hint, "/")) {
+			if hint != "" && !strings.Contains(norm, strings.ToLower(strings.TrimSuffix(hint, "/"))) {
 				return "legacy_path: align " + norm + " with " + hint + " (WIKI-CONTRACT-v1)"
 			}
 		}

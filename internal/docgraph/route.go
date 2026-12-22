@@ -371,7 +371,7 @@ func canonicalPathsForStage(stage string) []string {
 	case "outcome":
 		return []string{".docs/wiki/02_outcomes/RS-*.md"}
 	case "architecture":
-		return []string{".docs/wiki/03_architecture.md", ".docs/wiki/03_architecture/ADR-*.md"}
+		return []string{".docs/wiki/03_architecture.md", ".docs/wiki/03_architecture/ADR-*.md", ".docs/wiki/03_architecture/CMP-*.md"}
 	case "flow":
 		return []string{".docs/wiki/04_flows/FL-*.md"}
 	case "requirements":

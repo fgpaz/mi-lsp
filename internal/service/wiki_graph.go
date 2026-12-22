@@ -860,7 +860,7 @@ func wikiGraphMermaid(generationID string, nodes []model.WikiGraphNode, edges []
 func wikiContractKind(record model.DocRecord, parsed wikisource.ParsedDoc) string {
 	kind := strings.ToLower(strings.TrimSpace(parsed.DocumentKind))
 	switch kind {
-	case "scope", "outcome", "architecture", "decision", "flow", "requirement", "test", "technical", "data_model", "database", "contract":
+	case "scope", "outcome", "architecture", "decision", "component", "flow", "requirement", "test", "technical", "data_model", "database", "contract":
 		return kind
 	}
 	path := strings.ToLower(filepath.ToSlash(record.Path))
@@ -869,7 +869,7 @@ func wikiContractKind(record model.DocRecord, parsed wikisource.ParsedDoc) strin
 	}
 	if kind := docgraph.WikiContractKindForPath(record.Path, ""); kind != "" {
 		switch kind {
-		case "scope", "outcome", "architecture", "decision", "flow", "requirement", "test", "technical", "data_model", "database", "contract":
+		case "scope", "outcome", "architecture", "decision", "component", "flow", "requirement", "test", "technical", "data_model", "database", "contract":
 			return kind
 		}
 	}

@@ -96,6 +96,7 @@ traits:
 		"outcome":      {".docs/wiki/02_outcomes/RS-*.md"},
 		"architecture": {".docs/wiki/03_architecture.md"},
 		"decision":     {".docs/wiki/03_architecture/ADR-*.md"},
+		"component":    {".docs/wiki/03_architecture/CMP-*.md"},
 		"flow":         {".docs/wiki/04_flows/FL-*.md"},
 		"requirement":  {".docs/wiki/05_requirements/RF-*.md"},
 		"data_model":   {".docs/wiki/05_requirements/data-model.md", ".docs/wiki/05_requirements/data-model/DM-*.md"},
@@ -156,6 +157,7 @@ func TestWikiContractProjectionTraitCombinationsCA2(t *testing.T) {
 		"governance": {".docs/wiki/00_governance.md", ".docs/wiki/00_retirements.md", ".docs/wiki/ae/**"},
 		"scope":      {".docs/wiki/01_scope.md"}, "outcome": {".docs/wiki/02_outcomes/RS-*.md"},
 		"architecture": {".docs/wiki/03_architecture.md"}, "decision": {".docs/wiki/03_architecture/ADR-*.md"},
+		"component": {".docs/wiki/03_architecture/CMP-*.md"},
 		"flow": {".docs/wiki/04_flows/FL-*.md"}, "requirement": {".docs/wiki/05_requirements/RF-*.md"},
 		"test": {".docs/wiki/06_tests/TP-*.md"}, "technical": {".docs/wiki/07_technical.md", ".docs/wiki/07_technical/TECH-*.md"},
 	}
@@ -302,7 +304,7 @@ func TestWikiContractProjectionExceptionsAndCore(t *testing.T) {
 			}
 			profile := buildWikiContractReadProfile(g, canonGovernanceV1RelPath)
 			for _, surface := range profile.AgentSurfaces {
-				if surface.Kind == layer || (layer == "architecture" && surface.Kind == "decision") {
+				if surface.Kind == layer || (layer == "architecture" && (surface.Kind == "decision" || surface.Kind == "component")) {
 					t.Fatalf("excepted surface: %s", surface.Kind)
 				}
 			}
@@ -310,7 +312,7 @@ func TestWikiContractProjectionExceptionsAndCore(t *testing.T) {
 	}
 	g, _ := ParseWikiContractGovernanceYAML("wiki_contract: WIKI-CONTRACT-v1\n")
 	profile := buildWikiContractReadProfile(g, canonGovernanceV1RelPath)
-	if len(profile.AgentSurfaces) != 9 {
+	if len(profile.AgentSurfaces) != 10 {
 		t.Fatalf("core surfaces: %+v", profile.AgentSurfaces)
 	}
 }

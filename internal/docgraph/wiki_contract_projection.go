@@ -94,6 +94,7 @@ func buildWikiContractReadProfile(g *WikiContractGovernance, sourceDoc string) m
 		{"outcome", "functional", "", []string{"02_outcomes/RS-*.md"}},
 		{"architecture", "functional", "", []string{"03_architecture.md"}},
 		{"decision", "functional", "", []string{"03_architecture/ADR-*.md"}},
+		{"component", "functional", "", []string{"03_architecture/CMP-*.md"}},
 		{"flow", "functional", "", []string{"04_flows/FL-*.md"}},
 		{"requirement", "functional", "", []string{"05_requirements/RF-*.md"}},
 		{"data_model", "functional", "stores_data", []string{"05_requirements/data-model.md", "05_requirements/data-model/DM-*.md"}},
@@ -124,7 +125,7 @@ func buildWikiContractReadProfile(g *WikiContractGovernance, sourceDoc string) m
 	for _, spec := range specs {
 		if (spec.trait != "" && !g.TraitEnabled(spec.trait)) || excepted[spec.kind] ||
 			(spec.kind == "test" && excepted["test_plan"]) ||
-			(spec.kind == "decision" && excepted["architecture"]) {
+			((spec.kind == "decision" || spec.kind == "component") && excepted["architecture"]) {
 			continue
 		}
 		var globs []string

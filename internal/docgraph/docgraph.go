@@ -26,7 +26,7 @@ import (
 )
 
 var (
-	docIDPattern            = regexp.MustCompile(`\b(?:FL|RS|RF|TP|TECH|CT|DB|AE)-[A-Z0-9-]+\b`)
+	docIDPattern            = regexp.MustCompile(`\b(?:FL|RS|RF|TP|TECH|CT|DB|AE|CMP)-[A-Z0-9-]+\b`)
 	markdownLinkPattern     = regexp.MustCompile(`\[[^\]]+\]\(([^)]+)\)`)
 	wikiLinkPattern         = regexp.MustCompile(`!?\[\[([^\]]+?)\]\]`)
 	inlineCodePattern       = regexp.MustCompile("`([^`]+)`")
@@ -194,6 +194,7 @@ func DefaultProfile() model.DocsReadProfile {
 					".docs/wiki/02_outcomes/RS-*.md",
 					".docs/wiki/03_architecture.md",
 					".docs/wiki/03_architecture/ADR-*.md",
+					".docs/wiki/03_architecture/CMP-*.md",
 					".docs/wiki/04_flows/FL-*.md",
 					".docs/wiki/05_requirements/RF-*.md",
 					".docs/wiki/05_requirements/data-model.md",
@@ -1531,7 +1532,7 @@ func (index docResolutionIndex) resolvePath(fromPath, rawTarget string, roots []
 
 func semanticDocumentRelation(kind string) bool {
 	switch kind {
-	case "fulfills", "implements", "verifies", "affects", "supports", "materializes", "supersedes", "experiences", "stages", "maps", "grounds_in", "doc_related", "doc_depends", "doc_supports", "doc_contradicts", "doc_supersedes":
+	case "fulfills", "implements", "verifies", "affects", "supports", "materializes", "supersedes", "experiences", "stages", "maps", "grounds_in", "depends_on", "decided_by", "altered_by", "doc_related", "doc_depends", "doc_supports", "doc_contradicts", "doc_supersedes":
 		return true
 	default:
 		return false

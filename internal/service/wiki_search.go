@@ -367,7 +367,7 @@ func normalizeWikiSearchNaturalText(value string) string {
 	return strings.Join(strings.Fields(replacer.Replace(value)), " ")
 }
 
-var wikiSearchSupportedIdentifierPattern = regexp.MustCompile(`(?i)^(?:FL|RS|RF|TP|TECH|CT|DB|AE)-[A-Za-z0-9_.-]+$`)
+var wikiSearchSupportedIdentifierPattern = regexp.MustCompile(`(?i)^(?:FL|RS|RF|TP|TECH|CT|DB|AE|CMP)-[A-Za-z0-9_.-]+$`)
 var wikiSearchCompoundIdentifierPattern = regexp.MustCompile(`^[A-Za-z0-9]+(?:[-._][A-Za-z0-9]+)+$`)
 
 type wikiSearchIdentifierMatcher struct {

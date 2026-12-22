@@ -36,6 +36,9 @@ type ContractLinks struct {
 	Stages       []string           `yaml:"stages"`
 	Maps         []string           `yaml:"maps"`
 	GroundsIn    []string           `yaml:"grounds_in"`
+	DependsOn    []string           `yaml:"depends_on"`
+	DecidedBy    []string           `yaml:"decided_by"`
+	AlteredBy    []string           `yaml:"altered_by"`
 }
 
 // ContractMetadata is parsed v1 header fields used by on-demand views.
@@ -69,6 +72,9 @@ var contractLinkInverse = map[string]string{
 	"stages":       "staged_by",
 	"maps":         "mapped_by",
 	"grounds_in":   "grounded_by",
+	"depends_on":   "required_by",
+	"decided_by":   "decides",
+	"altered_by":   "alters",
 }
 
 // ParseContractMetadata reads WIKI-CONTRACT-v1 front matter and legacy harness YAML blocks.
@@ -116,7 +122,8 @@ func (l ContractLinks) hasAny() bool {
 	return len(l.Fulfills) > 0 || len(l.Implements) > 0 || len(l.Verifies) > 0 ||
 		len(l.Affects) > 0 || len(l.Supports) > 0 || len(l.Materializes) > 0 ||
 		len(l.Supersedes) > 0 || len(l.Code) > 0 || len(l.Experiences) > 0 ||
-		len(l.Stages) > 0 || len(l.Maps) > 0 || len(l.GroundsIn) > 0
+		len(l.Stages) > 0 || len(l.Maps) > 0 || len(l.GroundsIn) > 0 ||
+		len(l.DependsOn) > 0 || len(l.DecidedBy) > 0 || len(l.AlteredBy) > 0
 }
 
 func normalizeContractLinks(links ContractLinks) ContractLinks {
@@ -131,6 +138,9 @@ func normalizeContractLinks(links ContractLinks) ContractLinks {
 	links.Stages = uniqueValues(links.Stages)
 	links.Maps = uniqueValues(links.Maps)
 	links.GroundsIn = uniqueValues(links.GroundsIn)
+	links.DependsOn = uniqueValues(links.DependsOn)
+	links.DecidedBy = uniqueValues(links.DecidedBy)
+	links.AlteredBy = uniqueValues(links.AlteredBy)
 	return links
 }
 
@@ -179,7 +189,7 @@ func LegacyVerifiesFromImports(content string) []string {
 	return uniqueValues(ids)
 }
 
-var docIDTokenPattern = regexp.MustCompile(`(?i)\b(RF|TP|FL|RS|ARCH|ADR|TECH|DB|CT|DM|NEG|UJ|UXM)-[A-Z0-9][A-Z0-9_-]*\b`)
+var docIDTokenPattern = regexp.MustCompile(`(?i)\b(RF|TP|FL|RS|ARCH|ADR|TECH|DB|CT|DM|NEG|UJ|UXM|CMP)-[A-Z0-9][A-Z0-9_-]*\b`)
 
 func extractDocIDTokens(value string) []string {
 	value = strings.TrimSpace(value)
@@ -237,6 +247,9 @@ func DeriveInverseEdges(byDocID map[string]ContractLinks) []DerivedLink {
 		appendDerived("stages", links.Stages)
 		appendDerived("maps", links.Maps)
 		appendDerived("grounds_in", links.GroundsIn)
+		appendDerived("depends_on", links.DependsOn)
+		appendDerived("decided_by", links.DecidedBy)
+		appendDerived("altered_by", links.AlteredBy)
 	}
 	sort.Slice(derived, func(i, j int) bool {
 		a, b := derived[i], derived[j]
@@ -414,6 +427,9 @@ var contractLinkExpectedKinds = map[string][]string{
 	"stages":       {"flow"},
 	"maps":         {"requirement"},
 	"grounds_in":   {"business"},
+	"depends_on":   {"component"},
+	"decided_by":   {"decision"},
+	"altered_by":   {"decision"},
 }
 
 var h2HeadingPattern = regexp.MustCompile(`(?m)^##\s+(.+?)\s*$`)
@@ -498,6 +514,8 @@ func InferContractKindFromDocID(docID string) string {
 	if idx := strings.Index(id, "-"); idx > 0 {
 		prefix := id[:idx]
 		switch prefix {
+		case "CMP":
+			return "component"
 		case "RS":
 			return "outcome"
 		case "RF":

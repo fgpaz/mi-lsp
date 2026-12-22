@@ -37,7 +37,7 @@ var wikiContractStatuses = map[string]struct{}{
 var wikiContractLinkTypes = map[string]struct{}{
 	"fulfills": {}, "implements": {}, "verifies": {}, "affects": {}, "supports": {},
 	"materializes": {}, "supersedes": {}, "code": {}, "experiences": {}, "stages": {},
-	"maps": {}, "grounds_in": {},
+	"maps": {}, "grounds_in": {}, "depends_on": {}, "decided_by": {}, "altered_by": {},
 }
 
 type wikiContractHeader struct {
