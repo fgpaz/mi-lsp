@@ -267,6 +267,9 @@ func BuildWikiMatrixForLanguage(docs []WikiViewDoc, language model.WikiContractL
 		return a.Criterion < b.Criterion
 	})
 	result.Criteria = allCriteria
+	if len(allCriteria) == 0 {
+		result.Warnings = appendUniqueString(result.Warnings, "nothing_reviewed: no acceptance criteria were read, coverage is unknown")
+	}
 	if len(result.UncoveredCriteria) > 0 {
 		result.Warnings = appendUniqueString(result.Warnings, "uncovered_acceptance_criteria:"+itoa(len(result.UncoveredCriteria)))
 	}
