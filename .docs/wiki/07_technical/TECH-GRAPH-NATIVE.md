@@ -121,7 +121,7 @@ Volver a [07_technical.md](../07_technical.md).
 
 ### Grafo único wiki + código shipped
 
-Desde v0.14.0, `nav wiki graph` consulta una generación del grafo único: no mantiene un grafo paralelo ni convierte Markdown/Mermaid en evidencia de compilador. Las relaciones autoradas de WIKI-CONTRACT-v1 son `fulfills`, `implements`, `verifies`, `affects`, `supports`, `materializes`, `supersedes`, `experiences`, `stages`, `maps`, `grounds_in` y `code`. Las inversas se derivan de las declaraciones; nunca se escriben en `links`. Los enlaces legacy `doc_*` siguen siendo compatibilidad de entrada, no sustituyen los links tipados del header.
+Desde v0.14.0, `nav wiki graph` consulta una generación del grafo único: no mantiene un grafo paralelo ni convierte Markdown/Mermaid en evidencia de compilador. Las relaciones autoradas de WIKI-CONTRACT-v1 son `fulfills`, `implements`, `verifies`, `affects`, `supports`, `materializes`, `supersedes`, `experiences`, `stages`, `maps`, `grounds_in`, `depends_on`, `decided_by`, `altered_by` y `code`. Las inversas se derivan de las declaraciones; nunca se escriben en `links`. Los enlaces legacy `doc_*` siguen siendo compatibilidad de entrada, no sustituyen los links tipados del header.
 
 La procedencia distingue `declared|observed|derived|candidate`: declarar un target no lo resuelve ni lo transforma en observación estructural. Los targets ausentes, ambiguos o no resueltos conservan candidatos/omisiones explícitos. `generation_id`, `doc_generation_id`, `code_generation_id` y `graph_freshness` distinguen los snapshots y su frescura; un catálogo documental actualizado no acredita una generación de código current.
 

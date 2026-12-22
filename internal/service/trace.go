@@ -115,9 +115,15 @@ func (a *App) trace(ctx context.Context, request model.CommandRequest) (model.En
 func (a *App) traceGraphAlias(ctx context.Context, request model.CommandRequest, docID string) (model.Envelope, error) {
 	child := request
 	child.Operation = "nav.wiki.graph"
-	child.Payload = map[string]any{"query": map[string]any{
-		"mode": "neighbors", "selector": docID, "direction": "both", "depth": 2,
-	}}
+	query := map[string]any{"mode": "neighbors", "selector": docID, "direction": "both", "depth": 2}
+	// A component is a hub: at depth 2 the page fills with transitive evidence and
+	// drops its own typed links. Trace those links, which is what it declares.
+	if docgraph.WikiContractKindForPath(docID, "") == docgraph.WikiKindComponent {
+		query["depth"] = 1
+		query["relations"] = []any{"supports", "depends_on", "decided_by", "altered_by"}
+		query["token_budget"] = model.GraphQueryMaxToken
+	}
+	child.Payload = map[string]any{"query": query}
 	return a.wikiGraph(ctx, child)
 }
 

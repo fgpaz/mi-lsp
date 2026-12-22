@@ -927,7 +927,7 @@ func isLiveWikiSelector(value string) bool {
 
 func isLiveWikiDocumentID(value string) bool {
 	upper := strings.ToUpper(strings.TrimSpace(value))
-	for _, prefix := range []string{"RS-", "RF-", "FL-", "TP-", "CT-", "TECH-", "DB-"} {
+	for _, prefix := range []string{"RS-", "RF-", "FL-", "TP-", "CT-", "TECH-", "DB-", "CMP-"} {
 		if strings.HasPrefix(upper, prefix) {
 			return true
 		}

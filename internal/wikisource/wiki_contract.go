@@ -20,7 +20,7 @@ type WikiLink struct {
 var wikiContractLinkRelations = []string{
 	"fulfills", "implements", "verifies", "affects", "supports",
 	"materializes", "supersedes", "experiences", "stages", "maps",
-	"grounds_in", "code",
+	"grounds_in", "depends_on", "decided_by", "altered_by", "code",
 }
 
 // WikiContractLinks extracts the typed links needed by graph staging without

@@ -144,6 +144,7 @@ var (
 	wikiHarnessMarkerPattern   = regexp.MustCompile("(?im)(?:^|[,{])[ \\t]*(?:harness_protocol|\"harness_protocol\"|'harness_protocol')(?:[ \\t]*:|[ \\t]+[^\\r\\n]+$|[ \\t]*$)")
 	wikiH2Pattern              = regexp.MustCompile(`(?m)^##\s+(.+?)\s*#*\s*$`)
 	wikiNumberedCriterion      = regexp.MustCompile(`^\s*(\d+)\.\s+(.+?)\s*$`)
+	wikiLabeledCriterion       = regexp.MustCompile(`^\s{0,3}(?:[-*]\s+)?\*\*(?:CA|AC)-?(\d+)\b[.:)]?\*{0,2}[\s.:—–-]*(.*?)\s*$`)
 	wikiCaseCriterionES        = regexp.MustCompile(`(?i)\bcriterio\s+(\d+)\b`)
 	wikiCaseCriterionEN        = regexp.MustCompile(`(?i)\bcriterion\s+(\d+)\b`)
 	wikiCasePairES             = regexp.MustCompile(`(?i)\b(RF-[A-Z0-9][A-Z0-9_-]*)\s*(?:—|–|-|:)\s*criterio\s+(\d+)\b`)
@@ -269,6 +270,9 @@ func ParseWikiContractAcceptanceCriteria(body string, language WikiContractLangu
 	byNumber := map[int]string{}
 	for _, line := range strings.Split(content, "\n") {
 		match := wikiNumberedCriterion.FindStringSubmatch(line)
+		if match == nil {
+			match = wikiLabeledCriterion.FindStringSubmatch(line)
+		}
 		if len(match) != 3 {
 			continue
 		}
